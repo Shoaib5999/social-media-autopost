@@ -1,0 +1,322 @@
+# Cursor Rules for Social Media Scheduler
+
+## Project Overview
+This is a full-stack social media scheduling system built with:
+- Frontend: React + TypeScript + Tailwind CSS
+- Backend: Node.js + Express + TypeScript
+- Database: PostgreSQL with Sequelize ORM
+- Queue: BullMQ with Redis
+- Worker: Standalone job processor
+
+## Code Style Guidelines
+
+### TypeScript
+- Use strict mode
+- Always define types/interfaces
+- Avoid `any` type unless absolutely necessary
+- Use async/await over promises
+- Prefer const over let, never use var
+
+### React Components
+- Use functional components with hooks
+- PropTypes through TypeScript interfaces
+- Keep components small and focused
+- Extract reusable logic to custom hooks
+- Use semantic HTML
+
+### Backend
+- Use async/await for all async operations
+- Always validate input with express-validator
+- Use Sequelize for all database operations
+- Never expose access tokens to frontend
+- Log errors with context
+
+### Naming Conventions
+- Components: PascalCase (e.g., `CreatePostModal`)
+- Files: PascalCase for components, camelCase for utilities
+- Variables/Functions: camelCase
+- Constants: UPPER_SNAKE_CASE
+- Database tables: snake_case
+- API routes: kebab-case
+
+## Security Rules
+
+### NEVER
+- Expose access tokens in API responses
+- Store passwords in plain text
+- Skip input validation
+- Use user input directly in queries
+- Commit .env files
+- Log sensitive data
+
+### ALWAYS
+- Hash passwords with bcrypt
+- Validate and sanitize all input
+- Use parameterized queries (Sequelize handles this)
+- Store secrets in environment variables
+- Use HTTPS in production
+- Implement rate limiting in production
+
+## File Organization
+
+### Adding New Features
+
+When adding a new backend route:
+1. Create route file in `server/src/routes/`
+2. Add validation middleware
+3. Add authentication if needed
+4. Create service logic in `server/src/services/`
+5. Update model if database changes needed
+6. Register route in `server/src/index.ts`
+
+When adding a new component:
+1. Create component in `client/src/components/`
+2. Create interface for props at top of file
+3. Add to appropriate page
+4. Style with Tailwind utility classes
+5. Add error handling and loading states
+
+### Models
+- Location: `server/src/models/`
+- Use Sequelize TypeScript syntax
+- Define associations in `models/index.ts`
+- Add timestamps: createdAt, updatedAt
+- Use JSONB for flexible metadata
+
+### API Responses
+Always return consistent format:
+```typescript
+// Success
+{ data: {...}, message: "Success" }
+
+// Error
+{ error: "Error message", details: {...} }
+
+// List
+{ data: [...], total: number, page: number }
+```
+
+## Common Patterns
+
+### Authentication
+```typescript
+// Protect route
+router.get('/endpoint', authenticateToken, async (req, res) => {
+  const userId = req.userId; // Set by middleware
+  // ...
+});
+```
+
+### Error Handling
+```typescript
+try {
+  // operation
+} catch (error) {
+  next(error); // Let error middleware handle
+}
+```
+
+### Database Queries
+```typescript
+// Always include error handling
+const post = await Post.findByPk(id);
+if (!post) {
+  return res.status(404).json({ error: 'Not found' });
+}
+```
+
+### Queue Jobs
+```typescript
+// Add job with retry
+await postQueue.add('publish-post', { postId }, {
+  delay: milliseconds,
+  attempts: 3,
+  backoff: { type: 'exponential', delay: 60000 }
+});
+```
+
+## Testing Guidelines
+
+### What to Test
+- Authentication flows
+- API endpoints (success and error cases)
+- Database models and associations
+- Queue job processing
+- OAuth flow
+- File uploads
+- Input validation
+
+### Test Structure
+```typescript
+describe('Feature', () => {
+  beforeEach(() => {
+    // Setup
+  });
+
+  it('should do something', async () => {
+    // Arrange
+    // Act
+    // Assert
+  });
+});
+```
+
+## Debugging Tips
+
+### Backend Issues
+1. Check server logs
+2. Verify database connection
+3. Test endpoint with cURL
+4. Check environment variables
+5. Verify model associations
+
+### Frontend Issues
+1. Check browser console
+2. Check network tab for API calls
+3. Verify token in localStorage
+4. Check component state with React DevTools
+
+### Worker Issues
+1. Check worker logs
+2. Verify Redis connection
+3. Check job status in Redis
+4. Verify post status in database
+5. Test API call manually
+
+### OAuth Issues
+1. Verify Facebook App settings
+2. Check redirect URI matches exactly
+3. Ensure app has required permissions
+4. Test with test user accounts
+5. Check access token validity
+
+## Dependencies
+
+### Don't Add Without Reason
+The project has carefully selected dependencies. Before adding new ones:
+1. Check if existing dependencies can solve the problem
+2. Evaluate package size and maintenance
+3. Check for security vulnerabilities
+4. Consider native solutions first
+
+### Keep Updated
+- Run `npm audit` regularly
+- Update patch versions weekly
+- Update minor versions monthly
+- Test major updates carefully
+
+## Performance Best Practices
+
+### Backend
+- Use database indexes for frequently queried fields
+- Implement pagination for list endpoints
+- Use Redis for caching when appropriate
+- Enable compression middleware
+- Optimize database queries (avoid N+1)
+
+### Frontend
+- Lazy load routes
+- Optimize images
+- Use React.memo for expensive components
+- Debounce API calls
+- Implement virtual scrolling for long lists
+
+### Worker
+- Process jobs concurrently (within limits)
+- Implement rate limiting
+- Use batch operations when possible
+- Clean up old jobs regularly
+
+## Common Issues & Solutions
+
+### "Database connection failed"
+- Check DATABASE_URL in .env
+- Ensure PostgreSQL is running
+- Verify database exists
+
+### "Redis connection failed"
+- Check Redis is running: `redis-cli ping`
+- Verify REDIS_HOST and REDIS_PORT
+
+### "OAuth not working"
+- Verify Facebook App credentials
+- Check redirect URI matches exactly
+- Ensure app is in development mode or has test users
+
+### "Posts not publishing"
+- Check worker is running
+- View worker logs for errors
+- Verify access tokens are valid
+- Check platform API permissions
+
+## Git Workflow
+
+### Commit Messages
+```
+feat: add Twitter integration
+fix: resolve image upload issue
+docs: update API documentation
+style: format code with prettier
+refactor: simplify auth logic
+test: add post creation tests
+chore: update dependencies
+```
+
+### Branch Naming
+```
+feature/add-twitter-support
+bugfix/fix-image-upload
+hotfix/security-patch
+refactor/simplify-auth
+```
+
+## Environment Setup
+
+### Required Services
+- PostgreSQL 14+
+- Redis 6+
+- Node.js 18+
+
+### Development
+- Use Docker for consistency
+- Keep .env.example updated
+- Never commit .env
+- Document new environment variables
+
+## Documentation
+
+### When to Update Docs
+- Adding new features
+- Changing API endpoints
+- Updating dependencies
+- Changing configuration
+- Adding new environment variables
+
+### What to Document
+- API endpoints (request/response)
+- Environment variables
+- Setup steps
+- Common issues
+- Architecture decisions
+
+## Deployment Checklist
+
+Before deploying to production:
+- [ ] Update environment variables
+- [ ] Set NODE_ENV=production
+- [ ] Use strong JWT_SECRET
+- [ ] Enable HTTPS
+- [ ] Set up monitoring
+- [ ] Configure backups
+- [ ] Test OAuth flow
+- [ ] Run security audit
+- [ ] Set up logging
+- [ ] Configure rate limiting
+
+## Questions?
+
+- Check README.md for setup
+- Check DEVELOPMENT.md for workflow
+- Check ARCHITECTURE.md for system design
+- Check QUICK_REFERENCE.md for commands
+- Check existing code for patterns
